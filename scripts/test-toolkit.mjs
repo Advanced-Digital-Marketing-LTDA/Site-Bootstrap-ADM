@@ -27,17 +27,20 @@ const verdicts = {
 let verifier;
 let server;
 let base;
-async function waitForServer(attempts = 100) {
+async function waitForServer(attempts = 100, lastError = 'no response yet') {
   assert.equal(server.exitCode, null, 'production server exited');
   if (base) {
     try {
       const response = await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(1000) });
       if (response.ok && (await response.text()).trim() === 'ok') return;
-    } catch {}
+      lastError = `health check answered ${response.status}`;
+    } catch (error) {
+      lastError = String(error);
+    }
   }
-  assert.ok(attempts > 1, 'production server did not become ready');
+  assert.ok(attempts > 1, `production server did not become ready: ${lastError}`);
   await delay(100);
-  return waitForServer(attempts - 1);
+  return waitForServer(attempts - 1, lastError);
 }
 try {
   cpSync(template, site, { recursive: true, filter: path => !generated.includes(path) });
