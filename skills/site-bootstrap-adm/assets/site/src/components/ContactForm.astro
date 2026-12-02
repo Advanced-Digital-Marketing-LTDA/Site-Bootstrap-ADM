@@ -17,8 +17,10 @@ const siteKey = import.meta.env.PUBLIC_RECAPTCHA_SITE_KEY;
 <script>
   const form = document.querySelector<HTMLFormElement>('#contact-form');
   if (form) {
-    const siteKey = form.dataset.siteKey!;
-    const status = form.querySelector<HTMLElement>('#contact-status')!;
+    const { siteKey } = form.dataset;
+    const status = form.querySelector<HTMLElement>('#contact-status');
+    const button = form.querySelector('button');
+    if (!siteKey || !status || !button) throw new Error('The contact form markup is incomplete');
     type Grecaptcha = { ready(callback: () => void): void; execute(key: string, options: { action: string }): Promise<string> };
     let script: Promise<void> | undefined;
     // Google's script loads on the first use of the form, so visitors who never use it do not load it.
@@ -33,12 +35,12 @@ const siteKey = import.meta.env.PUBLIC_RECAPTCHA_SITE_KEY;
     form.addEventListener('focusin', () => load().catch((error) => console.error(error)), { once: true });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const button = form.querySelector('button')!;
       button.disabled = true;
       status.textContent = 'Sending…';
       try {
         await load();
-        const grecaptcha = (window as unknown as { grecaptcha: Grecaptcha }).grecaptcha;
+        const { grecaptcha } = window as Window & { grecaptcha?: Grecaptcha };
+        if (!grecaptcha) throw new Error('reCAPTCHA is not available');
         await new Promise<void>((ready) => grecaptcha.ready(ready));
         const recaptchaToken = await grecaptcha.execute(siteKey, { action: 'contact' });
         const data = Object.fromEntries(new FormData(form));
