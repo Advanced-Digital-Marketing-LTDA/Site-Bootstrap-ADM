@@ -14,7 +14,7 @@ npm ci
 npm run dev
 ```
 
-Use Node 24.19.0 and npm 11.9.0. The copied [README](skills/site-bootstrap-adm/assets/site/README.md) covers configuration, production commands and Docker. Put pages in `src/pages` and public files in `public`. Indexing is disabled until you replace the placeholder content.
+Use Node 24.19.0 and npm 11.9.0. The copied [README](skills/site-bootstrap-adm/assets/site/README.md) covers configuration, production commands and Docker. Put pages in `src/pages` and public files in `public`. The template includes a Tina Cloud editor and a reCAPTCHA-protected contact form; both stay off until their variables are set. Indexing is disabled until you replace the placeholder content.
 
 For an existing website, merge the template selectively and preserve its content, routes and required configuration. The production command is `node ./dist/server/entry.mjs`.
 
@@ -31,7 +31,7 @@ node scripts/check.mjs
 node scripts/test-toolkit.mjs
 ```
 
-The smoke test copies the template, installs dependencies, checks and builds it, then tests the production server. See [LICENSE](LICENSE).
+The smoke test copies the template, installs dependencies, builds the Tina editor, checks and builds the site, then tests the production server, the editor page and the contact endpoint against a stand-in for Google. See [LICENSE](LICENSE).
 
 ## License
 

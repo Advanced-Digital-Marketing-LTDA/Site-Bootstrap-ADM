@@ -1,4 +1,5 @@
 ---
+import home from '../../content/home.json';
 const canonical = new URL('/', Astro.site);
 ---
 <!doctype html>
@@ -8,12 +9,12 @@ const canonical = new URL('/', Astro.site);
     <meta name="viewport" content="width=device-width" />
     <meta name="robots" content="noindex,nofollow" />
     <link rel="canonical" href={canonical} />
-    <title>Site template</title>
+    <title>{home.title}</title>
   </head>
   <body>
     <main>
-      <h1>Site template</h1>
-      <p>Replace this page with your website content.</p>
+      <h1>{home.title}</h1>
+      <p>{home.text}</p>
     </main>
   </body>
 </html>
