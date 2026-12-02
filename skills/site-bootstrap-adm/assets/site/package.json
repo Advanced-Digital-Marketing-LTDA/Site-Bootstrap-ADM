@@ -32,6 +32,7 @@
   "overrides": {
     "react-final-form": {
       "react": "$react"
-    }
+    },
+    "undici": "8.14.0"
   }
 }

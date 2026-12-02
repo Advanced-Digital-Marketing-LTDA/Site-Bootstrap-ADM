@@ -30,7 +30,7 @@ const siteKey = import.meta.env.PUBLIC_RECAPTCHA_SITE_KEY;
       tag.onerror = () => { script = undefined; reject(new Error('reCAPTCHA could not be loaded')); };
       document.head.append(tag);
     }));
-    form.addEventListener('focusin', () => load().catch(() => {}), { once: true });
+    form.addEventListener('focusin', () => load().catch((error) => console.error(error)), { once: true });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const button = form.querySelector('button')!;
