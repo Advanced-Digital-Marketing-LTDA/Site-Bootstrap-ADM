@@ -1,0 +1,61 @@
+---
+// Needs PUBLIC_RECAPTCHA_SITE_KEY at build time and RECAPTCHA_SECRET plus the SMTP_* and LEAD_TO variables at runtime.
+const siteKey = import.meta.env.PUBLIC_RECAPTCHA_SITE_KEY;
+---
+{siteKey ? (
+  <form id="contact-form" method="post" action="/api/contact" data-site-key={siteKey}>
+    <p><label>Name <input name="name" autocomplete="name" required minlength="2" maxlength="120" /></label></p>
+    <p><label>Email <input name="email" type="email" autocomplete="email" required maxlength="320" /></label></p>
+    <p><label>Message <textarea name="message" required maxlength="2000"></textarea></label></p>
+    <p><button type="submit">Send</button></p>
+    <p id="contact-status" role="status"></p>
+  </form>
+) : (
+  <p>The contact form is off: PUBLIC_RECAPTCHA_SITE_KEY was not set when this site was built.</p>
+)}
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('#contact-form');
+  if (form) {
+    const siteKey = form.dataset.siteKey!;
+    const status = form.querySelector<HTMLElement>('#contact-status')!;
+    type Grecaptcha = { ready(callback: () => void): void; execute(key: string, options: { action: string }): Promise<string> };
+    let script: Promise<void> | undefined;
+    // Google's script loads on the first use of the form, so visitors who never use it do not load it.
+    const load = () => (script ??= new Promise<void>((resolve, reject) => {
+      const tag = document.createElement('script');
+      tag.src = `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`;
+      tag.async = true;
+      tag.onload = () => resolve();
+      tag.onerror = () => { script = undefined; reject(new Error('reCAPTCHA could not be loaded')); };
+      document.head.append(tag);
+    }));
+    form.addEventListener('focusin', () => load().catch(() => {}), { once: true });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button')!;
+      button.disabled = true;
+      status.textContent = 'Sending…';
+      try {
+        await load();
+        const grecaptcha = (window as unknown as { grecaptcha: Grecaptcha }).grecaptcha;
+        await new Promise<void>((ready) => grecaptcha.ready(ready));
+        const recaptchaToken = await grecaptcha.execute(siteKey, { action: 'contact' });
+        const data = Object.fromEntries(new FormData(form));
+        const response = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...data, recaptchaToken }),
+        });
+        if (!response.ok) throw new Error(`The server answered ${response.status}`);
+        form.reset();
+        status.textContent = 'Thank you. Your message was sent.';
+      } catch (error) {
+        console.error(error);
+        status.textContent = 'The message was not sent. Please try again later.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+</script>

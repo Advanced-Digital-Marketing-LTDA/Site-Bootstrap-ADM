@@ -1,7 +1,8 @@
 # Astro website
 
 Use Node 24.19 and npm 11.9. Install with `npm ci`, then run `npm run dev`.
-Edit pages in `src/pages` and put public files in `public`.
+Edit pages in `src/pages` and put public files in `public`. The home page text lives in
+`content/home.json`.
 
 ```sh
 cp .env.example .env
@@ -32,3 +33,24 @@ Keep HOST=0.0.0.0 and PORT=4321 in the container. No persistent volume is needed
 Check the home page, a missing page, /healthz and /build.json after deployment.
 Retain the previous working image for rollback. Remove the template's noindex
 meta tags and change public/robots.txt when the actual site is ready for indexing.
+
+## Editor (Tina Cloud)
+
+`tina/config.ts` defines the editor schema; the production build reads `content/*.json`
+directly. Create a Tina Cloud project for the repository at app.tina.io and add the site's
+address to its allowed sites. Set `TINA_CLIENT_ID`, `TINA_TOKEN` and `GITHUB_BRANCH` as Docker
+build variables; the image then includes `/admin`, and every save is committed to the branch.
+Setting only one of the two keys stops the build, and setting neither builds the site without
+`/admin`. `TINA_TOKEN` is a build argument, so keep the image on your own server. After changing
+the schema run `npx tinacms build --local --skip-cloud-checks` and commit `tina/tina-lock.json`.
+`npm run dev:cms` edits local content.
+
+## Contact form (reCAPTCHA v3 and SMTP)
+
+`/contact/` posts JSON to `/api/contact`, which checks the reCAPTCHA v3 token (action `contact`,
+score 0.5 or higher) and emails the message through SMTP. Create a v3 key pair at
+google.com/recaptcha/admin for the site's domain. Set `PUBLIC_RECAPTCHA_SITE_KEY` as a build
+variable; without it the page says the form is off. Set `RECAPTCHA_SECRET`, `SMTP_HOST`,
+`SMTP_PORT`, `SMTP_USER`, `SMTP_TOKEN` and `LEAD_TO` as runtime variables only, never as build
+variables. The endpoint answers 403 for a rejected token, 503 when reCAPTCHA or SMTP is not
+configured or reCAPTCHA cannot be reached, and 502 when sending fails.

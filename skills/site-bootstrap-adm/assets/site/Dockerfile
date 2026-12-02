@@ -7,11 +7,22 @@ RUN --mount=type=secret,id=build_ca \
     if [ -f /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca; fi; \
     npm install --global npm@11.9.0 --ignore-scripts && npm ci --ignore-scripts
 COPY astro.config.mjs tsconfig.json ./
+COPY content ./content
+COPY tina ./tina
 COPY src ./src
 COPY public ./public
 ARG SITE_URL=http://localhost:4321
 ARG SOURCE_COMMIT=local
-RUN npm run build && npm prune --omit=dev --ignore-scripts
+ARG PUBLIC_RECAPTCHA_SITE_KEY=
+# The /admin editor is built only when the Tina Cloud keys are set; setting just one of them stops the build.
+ARG TINA_CLIENT_ID=
+ARG TINA_TOKEN=
+ARG GITHUB_BRANCH=main
+RUN if [ -n "$TINA_CLIENT_ID" ] || [ -n "$TINA_TOKEN" ]; then \
+      if [ -z "$TINA_CLIENT_ID" ] || [ -z "$TINA_TOKEN" ]; then echo "Set both TINA_CLIENT_ID and TINA_TOKEN, or neither" >&2; exit 1; fi; \
+      npx tinacms build --skip-cloud-checks; \
+    fi \
+    && npm run build && npm prune --omit=dev --ignore-scripts
 
 FROM node:24.19.0-slim
 WORKDIR /app
