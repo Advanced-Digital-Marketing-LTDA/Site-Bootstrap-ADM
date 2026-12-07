@@ -5,3 +5,5 @@ dist/
 .env.*
 !.env.example
 *.log
+tina/__generated__/
+public/admin/
