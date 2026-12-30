@@ -76,8 +76,7 @@ try {
   assert.match(home.headers.get('content-type'), /text\/html/);
   const html = await home.text();
   assert.match(html, /https:\/\/example.com\//);
-  const shown = tag => new RegExp(`<${tag}[^>]*>([^<]*)</${tag}>`).exec(html)?.[1];
-  assert.deepEqual({ title: shown('title'), heading: shown('h1'), text: shown('p') }, { title: content.title, heading: content.title, text: content.text });
+  for (const part of [`<title>${content.title}</title>`, `<h1>${content.title}</h1>`, `<p>${content.text}</p>`]) assert.ok(html.includes(part), `the home page does not show ${part}`);
   assert.equal((await fetch(`${base}/not-a-page`)).status, 404);
   const robots = await fetch(`${base}/robots.txt`);
   assert.equal(robots.status, 200);
