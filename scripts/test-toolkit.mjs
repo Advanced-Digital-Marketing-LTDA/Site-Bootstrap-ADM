@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,8 +28,9 @@ const verdicts = {
 let verifier;
 let server;
 let base;
+const running = () => server.exitCode === null && server.signalCode === null;
 async function waitForServer(attempts = 100, lastError = 'no response yet') {
-  assert.equal(server.exitCode, null, 'production server exited');
+  assert.ok(running(), `production server exited: ${server.exitCode ?? server.signalCode}`);
   if (base) {
     try {
       const response = await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(1000) });
@@ -44,6 +46,9 @@ async function waitForServer(attempts = 100, lastError = 'no response yet') {
 }
 try {
   cpSync(template, site, { recursive: true, filter: path => !generated.includes(path) });
+  // Random words, so the page can show them only by reading the content file.
+  const content = { title: `Title ${randomUUID()}`, text: `Text ${randomUUID()}` };
+  writeFileSync(join(site, 'content/home.json'), JSON.stringify(content));
   const lock = join(site, 'tina/tina-lock.json');
   const lockBefore = readFileSync(lock, 'utf8');
   for (const args of [['ci', '--ignore-scripts', '--no-audit', '--no-fund'], ['exec', 'tinacms', '--', 'build', '--local', '--skip-cloud-checks'], ['run', 'check'], ['run', 'build']]) {
@@ -71,6 +76,8 @@ try {
   assert.match(home.headers.get('content-type'), /text\/html/);
   const html = await home.text();
   assert.match(html, /https:\/\/example.com\//);
+  const shown = tag => new RegExp(`<${tag}[^>]*>([^<]*)</${tag}>`).exec(html)?.[1];
+  assert.deepEqual({ title: shown('title'), heading: shown('h1'), text: shown('p') }, { title: content.title, heading: content.title, text: content.text });
   assert.equal((await fetch(`${base}/not-a-page`)).status, 404);
   const robots = await fetch(`${base}/robots.txt`);
   assert.equal(robots.status, 200);
@@ -96,7 +103,7 @@ try {
   assert.deepEqual(await (await post({ ...message, recaptchaToken: 'good' })).json(), { error: 'not_configured' });
   console.log('Fresh template: install, Tina editor build, check, build, standalone server, home, static asset, 404, health, source marker, editor page and reCAPTCHA-protected contact endpoint passed.');
 } finally {
-  if (server?.exitCode === null) {
+  if (server && running()) {
     server.kill('SIGTERM');
     await new Promise(resolve => server.once('exit', resolve));
   }
