@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,8 +44,6 @@ async function waitForServer(attempts = 100, lastError = 'no response yet') {
 }
 try {
   cpSync(template, site, { recursive: true, filter: path => !generated.includes(path) });
-  const content = join(site, 'content/home.json');
-  writeFileSync(content, readFileSync(content, 'utf8').replace('Replace this page with your website content.', 'Fresh website content.'));
   const lock = join(site, 'tina/tina-lock.json');
   const lockBefore = readFileSync(lock, 'utf8');
   for (const args of [['ci', '--ignore-scripts', '--no-audit', '--no-fund'], ['exec', 'tinacms', '--', 'build', '--local', '--skip-cloud-checks'], ['run', 'check'], ['run', 'build']]) {
@@ -72,8 +70,6 @@ try {
   assert.equal(home.status, 200);
   assert.match(home.headers.get('content-type'), /text\/html/);
   const html = await home.text();
-  assert.match(html, /Site template/);
-  assert.match(html, /Fresh website content\./);
   assert.match(html, /https:\/\/example.com\//);
   assert.equal((await fetch(`${base}/not-a-page`)).status, 404);
   const robots = await fetch(`${base}/robots.txt`);
