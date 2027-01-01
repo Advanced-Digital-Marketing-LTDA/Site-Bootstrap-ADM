@@ -7,3 +7,5 @@ dist
 *.log
 public/admin
 tina/__generated__
+test-results/
+playwright-report/
