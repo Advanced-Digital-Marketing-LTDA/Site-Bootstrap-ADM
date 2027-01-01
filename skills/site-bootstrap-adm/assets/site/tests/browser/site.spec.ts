@@ -2,9 +2,7 @@ import { readdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import * as fc from 'fast-check';
 import { verdict } from '../receivers';
-import { visitor } from '../visitors';
-
-const few = { numRuns: 8 };
+import { lines, visitor } from '../visitors';
 
 /** The address of every page in the build. */
 const pages = readdirSync('dist/client', { recursive: true, encoding: 'utf8' })
@@ -41,7 +39,7 @@ const line = (value: string) => value.replace(/\s+/g, ' ').trim();
 /** Sends the form with the mouse or the keyboard alone, and waits until the button works again. */
 async function send(page: Page, sent: { name: string; email: string; message: string }, token: string, keyboard: boolean) {
   const { fields, send: button, status } = await openForm(page, token);
-  const values = [sent.name, sent.email, sent.message].map(line);
+  const values = [line(sent.name), line(sent.email), lines(sent.message).trim()];
   if (keyboard) {
     await expect(async () => {
       await page.keyboard.press('Tab');
@@ -67,7 +65,7 @@ async function send(page: Page, sent: { name: string; email: string; message: st
   };
 }
 
-const typed = visitor.filter(({ name, message }) => line(name).length >= 2 && line(message).length >= 1);
+const typed = visitor.filter(({ name }) => line(name).length >= 2);
 
 for (const keyboard of [false, true]) {
   test(`a visitor sends a message with ${keyboard ? 'the keyboard alone' : 'the mouse or a finger'}`, async ({ page }) => {
@@ -75,10 +73,9 @@ for (const keyboard of [false, true]) {
       fc.property(typed, async (sent) => {
         const { values, left, mail } = await send(page, sent, verdict(0.9), keyboard);
         expect(mail).toHaveLength(1);
-        for (const value of values) expect(mail[0].email.text).toContain(value);
+        for (const value of values) expect(lines(mail[0].email.text)).toContain(value);
         expect(left).toEqual(['', '', '']);
       }),
-      few,
     );
   });
 }
@@ -92,7 +89,6 @@ test('a refused message is kept in the form and never looks sent', async ({ page
       const accepted = await send(page, sent, verdict(0.9), false);
       expect(accepted.status).not.toBe(refused.status);
     }),
-    few,
   );
 });
 

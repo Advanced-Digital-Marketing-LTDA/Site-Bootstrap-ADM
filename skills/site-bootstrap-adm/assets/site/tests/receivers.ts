@@ -16,9 +16,9 @@ const port = (server: { address(): AddressInfo | string | null }) => (server.add
 export async function startReceivers() {
   const mail: { to: string[]; email: Email }[] = [];
   const state: { refuses?: Refusal } = {};
-  const { cert, private: key } = await generate([{ name: 'commonName', value: 'localhost' }], {
+  const { cert, private: key } = await generate([{ name: 'commonName', value: '127.0.0.1' }], {
     keySize: 2048,
-    extensions: [{ name: 'subjectAltName', altNames: [{ type: 2, value: 'localhost' }] }],
+    extensions: [{ name: 'subjectAltName', altNames: [{ type: 7, ip: '127.0.0.1' }] }],
   });
   const smtp = new SMTPServer({
     key,
@@ -39,7 +39,7 @@ export async function startReceivers() {
   smtp.server.on('connection', (socket) => socket.setNoDelay());
   // The sender closes the connection when it gives up.
   smtp.on('error', () => {});
-  await new Promise<void>((ready) => smtp.listen(0, 'localhost', ready));
+  await new Promise<void>((ready) => smtp.listen(0, '127.0.0.1', ready));
   const google = createServer(async (request, response) => {
     let form = '';
     for await (const chunk of request) form += chunk;
@@ -50,7 +50,8 @@ export async function startReceivers() {
   const settings = {
     RECAPTCHA_SECRET: 'secret',
     RECAPTCHA_VERIFY_URL: `http://127.0.0.1:${port(google)}/`,
-    SMTP_HOST: 'localhost',
+    // An address, because the site would look a name up on the network.
+    SMTP_HOST: '127.0.0.1',
     SMTP_PORT: String(port(smtp.server)),
     SMTP_USER: 'site@example.com',
     SMTP_TOKEN: 'token',

@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import { good, receivers, submit } from './contact';
-import { text, visitor } from './visitors';
+import { lines, text, visitor } from './visitors';
 
 test('a valid message reaches the owner once and can be answered', () =>
   fc.assert(
@@ -12,7 +12,7 @@ test('a valid message reaches the owner once and can be answered', () =>
       const [{ to, email }] = mail;
       expect(to).toEqual([receivers.settings.LEAD_TO]);
       expect(email.replyTo?.map(({ address }) => address?.toLowerCase())).toEqual([sent.email.toLowerCase()]);
-      for (const value of [sent.name, sent.email, sent.message]) expect(email.text).toContain(value.trim());
+      for (const value of [sent.name, sent.email, sent.message]) expect(lines(email.text ?? '')).toContain(lines(value.trim()));
     }),
   ));
 
