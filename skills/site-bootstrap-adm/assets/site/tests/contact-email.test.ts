@@ -25,3 +25,17 @@ test('spaces around a field change nothing in the email', () =>
       expect(content(spaced)).toEqual(content(plain));
     }),
   ));
+
+test('the kind of line break typed changes nothing in the email', () => {
+  // Mostly text outside the Latin alphabet, which is sent with its line breaks as they are.
+  const unit = fc.oneof({ weight: 3, arbitrary: fc.constantFrom('日', 'ж', '😀') }, { weight: 1, arbitrary: fc.constantFrom('\n', '\r\n', '\r') });
+  const typed = fc.string({ unit, minLength: 400, maxLength: 900 }).map((inner) => `日${inner}日`);
+  return fc.assert(
+    fc.property(visitor, typed, async (sent, message) => {
+      const received = async (value: string) => (await submit({ ...sent, message: value, recaptchaToken: good })).mail.map(({ email }) => email.text);
+      const mixed = await received(message);
+      expect(mixed).toEqual(await received(lines(message)));
+      expect(lines(mixed[0] ?? '')).toContain(lines(message));
+    }),
+  );
+});
