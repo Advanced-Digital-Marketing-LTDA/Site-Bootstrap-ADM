@@ -59,7 +59,8 @@ export const POST: APIRoute = async ({ request }) => {
         to: LEAD_TO,
         replyTo: { name, address: email },
         subject: `Website message from ${name.replace(/[\r\n]+/g, ' ')}`,
-        text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
+        // Programs that read email can lose a line break from a mix of kinds.
+        text: `Name: ${name}\nEmail: ${email}\n\n${message}`.replace(/\r\n?/g, '\n'),
       });
   } catch (error) {
     console.error('Contact form: sending failed:', error instanceof Error ? error.message : error);
