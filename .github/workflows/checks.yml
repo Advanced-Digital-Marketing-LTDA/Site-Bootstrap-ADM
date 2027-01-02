@@ -35,10 +35,21 @@ jobs:
         run: |
           docker run -d --name site-toolkit --read-only --tmpfs /tmp -p 127.0.0.1:4330:4321 site-toolkit
           curl --fail --retry 10 --retry-all-errors --retry-delay 1 --retry-max-time 20 --max-time 5 http://127.0.0.1:4330/healthz
-          curl --fail http://127.0.0.1:4330/ | grep -q 'Site template'
+          curl --fail --output /dev/null http://127.0.0.1:4330/
           curl --fail http://127.0.0.1:4330/build.json | grep -q '${{ github.sha }}'
-          curl --fail http://127.0.0.1:4330/contact/ | grep -q 'contact form is off'
+          curl --fail --output /dev/null http://127.0.0.1:4330/contact/
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' --header 'Content-Type: application/json' --data '{}' http://127.0.0.1:4330/api/contact)" = 400
+      - name: Check the built site in Chromium
+        if: runner.os == 'Linux'
+        working-directory: skills/site-bootstrap-adm/assets/site
+        env:
+          SITE_URL: https://example.com
+          PUBLIC_RECAPTCHA_SITE_KEY: test-site-key
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+          npm run build
+          npm run test:browser
 
   # Last, because it takes the longest.
   adversarial-review:

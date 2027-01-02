@@ -31,7 +31,7 @@ node scripts/check.mjs
 node scripts/test-toolkit.mjs
 ```
 
-The smoke test copies the template, installs dependencies, builds the Tina editor, checks and builds the site, then tests the production server, the editor page and the contact endpoint against a stand-in for Google. See [LICENSE](LICENSE).
+The toolkit test copies the template, installs dependencies, builds the Tina editor, runs the template's tests, checks and builds the site, then checks the production server. CI also runs the template's browser tests. See [LICENSE](LICENSE).
 
 ## License
 
