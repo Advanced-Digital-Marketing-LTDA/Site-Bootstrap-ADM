@@ -42,7 +42,7 @@ try {
   writeFileSync(join(site, 'content/home.json'), JSON.stringify(content));
   const lock = join(site, 'tina/tina-lock.json');
   const lockBefore = readFileSync(lock, 'utf8');
-  for (const args of [['ci', '--ignore-scripts', '--no-audit', '--no-fund'], ['exec', 'tinacms', '--', 'build', '--local', '--skip-cloud-checks'], ['run', 'check'], ['test'], ['run', 'build']]) {
+  for (const args of [['ci', '--ignore-scripts', '--no-audit', '--no-fund'], ['exec', 'tinacms', '--', 'build', '--local', '--skip-cloud-checks'], ['run', 'check'], ['run', 'lint'], ['test'], ['run', 'build']]) {
     const result = spawnSync(process.execPath, [npm, ...args], { cwd: site, env, stdio: 'inherit' });
     assert.equal(result.status, 0, `npm ${args.join(' ')} failed`);
   }
@@ -70,7 +70,7 @@ try {
   const health = await fetch(`${base}/healthz`);
   assert.match(health.headers.get('content-type'), /text\/plain/);
   for (const path of ['/admin/index.html', '/contact/']) assert.equal((await fetch(`${base}${path}`)).status, 200, `${path} is missing`);
-  console.log('Fresh template: install, Tina editor build, check, contact form properties, build, standalone server, home, static asset, 404, health, source marker, editor page and contact page passed.');
+  console.log('Fresh template: install, Tina editor build, check, lint, contact form properties, build, standalone server, home, static asset, 404, health, source marker, editor page and contact page passed.');
 } finally {
   if (server && running()) {
     server.kill('SIGTERM');

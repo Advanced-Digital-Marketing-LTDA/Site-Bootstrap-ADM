@@ -102,7 +102,7 @@ test('every page names itself as canonical, fits the screen and has only working
       expect(canonical.pathname).toBe(path);
       origins.add(canonical.origin);
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     const links = await page.locator('a[href]').evaluateAll((all) => all.map((link) => (link as HTMLAnchorElement).href));
     for (const link of links.filter((href) => new URL(href).origin === new URL(page.url()).origin)) {
       expect((await page.request.get(link)).status(), link).toBe(200);
