@@ -41,10 +41,9 @@ async function send(page: Page, sent: { name: string; email: string; message: st
   const { fields, send: button, status } = await openForm(page, token);
   const values = [line(sent.name), line(sent.email), lines(sent.message).trim()];
   if (keyboard) {
-    await expect(async () => {
-      await page.keyboard.press('Tab');
-      await expect(fields[0]).toBeFocused({ timeout: 100 });
-    }).toPass();
+    const reached = () => fields[0].evaluate((field) => field === document.activeElement);
+    do await page.keyboard.press('Tab');
+    while (!(await reached()));
     for (const value of values) {
       await page.keyboard.insertText(value);
       await page.keyboard.press('Tab');
