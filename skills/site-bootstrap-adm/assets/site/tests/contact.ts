@@ -20,15 +20,16 @@ beforeEach(() => {
 
 export const good = verdict(0.9);
 
+/** The endpoint's whole answer to one request. */
+export function post(body: BodyInit, type?: string) {
+  const request = new Request('http://localhost/api/contact', { method: 'POST', headers: type ? { 'Content-Type': type } : {}, body });
+  return POST({ request } as APIContext);
+}
+
 /** Sends one form, and returns the answer and the emails that it caused. */
 export async function submit(body: unknown, type = 'application/json') {
   receivers.mail.length = 0;
-  const request = new Request('http://localhost/api/contact', {
-    method: 'POST',
-    headers: { 'Content-Type': type },
-    body: typeof body === 'string' ? body : JSON.stringify(body),
-  });
-  const response = await POST({ request } as APIContext);
+  const response = await post(typeof body === 'string' ? body : JSON.stringify(body), type);
   return { status: response.status, mail: [...receivers.mail] };
 }
 

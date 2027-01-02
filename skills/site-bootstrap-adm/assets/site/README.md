@@ -37,15 +37,18 @@ meta tags and change public/robots.txt when the actual site is ready for indexin
 ## Tests
 
 ```sh
+npm run lint
 npm test
 npx playwright install chromium
 PUBLIC_RECAPTCHA_SITE_KEY=test-site-key npm run build
 npm run test:browser
+npm run test:mutation
 ```
 
 `npm test` sends generated messages to the contact endpoint, with a local email server and a local stand-in for
 Google. The browser tests use the built site on desktop and phone screens. Each test checks a rule over many
-generated inputs; add rules for new features in `tests`, and leave page text out of them.
+generated inputs; add rules for new features in `tests`, and leave page text out of them. `npm run test:mutation`
+plants faults in the TypeScript files of `src` and counts how many the tests catch: at least 80% is the goal.
 
 ## Editor (Tina Cloud)
 
